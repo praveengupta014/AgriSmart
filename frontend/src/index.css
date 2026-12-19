@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans", "Noto Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;
+
+  --color-forest-950: #0b1d12;
+  --color-forest-900: #14301f;
+  --color-forest-800: #1b4029;
+  --color-forest-700: #235236;
+  --color-leaf-700: #2e7d32;
+  --color-leaf-600: #388e3c;
+  --color-leaf-500: #4caf50;
+  --color-leaf-300: #a5d6a7;
+  --color-leaf-100: #e3f1e0;
+  --color-lime-500: #7cb342;
+  --color-lime-400: #8fc552;
+  --color-lime-300: #b4db74;
+  --color-lime-200: #dff0c4;
+  --color-lime-100: #eef7e0;
+  --color-ink: #0d0f0a;
+  --color-mist: #f6f7f5;
+  --color-harvest-500: #e0a100;
+  --color-harvest-400: #f0b92e;
+  --color-harvest-100: #fdf1cf;
+  --color-cream-50: #fbfaf5;
+  --color-cream-100: #f6f4ec;
+  --color-cream-200: #ece8da;
+  --color-soil-600: #6b4f2e;
+}
+
+html { scroll-behavior: smooth; }
+body { @apply bg-mist text-ink antialiased; }
+
+
+@utility glass {
+  background: rgb(255 255 255 / 0.14);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgb(255 255 255 / 0.3);
+}
+@utility glass-light {
+  background: rgb(255 255 255 / 0.62);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgb(255 255 255 / 0.7);
+}
+@utility card {
+  border-radius: 1.5rem;
+  background: #fff;
+  border: 1px solid var(--color-cream-200);
+}
+@utility btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  border-radius: 9999px; padding: .75rem 1.25rem; font-size: .875rem; font-weight: 600;
+  transition: all .15s ease;
+  &:active { transform: scale(.98); }
+  &:disabled { opacity: .5; pointer-events: none; }
+}
+@utility btn-primary { background: var(--color-forest-900); color: #fff; &:hover { background: var(--color-forest-800); } }
+@utility btn-lime { background: var(--color-lime-300); color: var(--color-forest-950); &:hover { background: var(--color-lime-200); } }
+@utility btn-ghost { border: 1px solid rgb(20 48 31 / .15); color: var(--color-forest-900); &:hover { background: rgb(20 48 31 / .05); } }
+
+/* Pill button with white arrow box (design reference) */
+@utility btn-leaf {
+  display: inline-flex; align-items: center; gap: 1rem;
+  border-radius: .8rem; padding: .375rem .375rem .375rem 1.25rem;
+  font-size: 15px; font-weight: 500; color: var(--color-ink);
+  background: linear-gradient(180deg, #a9d46a 0%, #7fb744 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 10px 30px -8px rgb(127 183 68 / .65);
+  transition: filter .15s ease, transform .15s ease;
+  &:hover { filter: brightness(1.05); }
+  &:active { transform: scale(.98); }
+}
+@utility arrow-box {
+  display: grid; place-items: center; width: 2.25rem; height: 2.25rem;
+  border-radius: .55rem; background: #fff; color: var(--color-ink);
+}
+@utility tag {
+  display: inline-flex; align-items: center; border-radius: 9999px;
+  border: 1px solid var(--color-lime-400); padding: .375rem 1rem; font-size: .875rem; color: rgb(13 15 10 / .8);
+}
+@utility h-serif {
+  font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; color: var(--color-ink);
+  & em { font-weight: 400; font-style: italic; color: rgb(13 15 10 / .5); }
+}
+@utility input {
+  width: 100%; border-radius: 1rem; border: 1px solid var(--color-cream-200); background: var(--color-cream-50);
+  padding: .75rem 1rem; font-size: .875rem; outline: none;
+  &:focus { border-color: var(--color-leaf-600); box-shadow: 0 0 0 4px var(--color-leaf-100); }
+}
+@utility label {
+  display: block; margin-bottom: .375rem; font-size: .75rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .05em; color: rgb(20 48 31 / .6);
+}
+
+@keyframes float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+.animate-float { animation: float 6s ease-in-out infinite; }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgb(143 197 82 / .7) } 100% { box-shadow: 0 0 0 18px rgb(143 197 82 / 0) } }
+.pulse-ring { animation: pulse-ring 1.6s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float, .pulse-ring { animation: none; }
+  html { scroll-behavior: auto; }
+}

@@ -1,0 +1,9 @@
+# Runtime (inference API). Works without torch: disease endpoint then runs in demo mode.
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+numpy>=1.24
+pillow>=10.0
+scikit-learn>=1.3
+joblib>=1.3
+pandas>=2.0

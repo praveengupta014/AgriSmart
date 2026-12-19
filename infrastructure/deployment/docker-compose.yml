@@ -1,0 +1,24 @@
+# Local full stack: docker compose -f infrastructure/deployment/docker-compose.yml up --build
+# Frontend still runs with `npm run dev` (Vite proxies /api to :4000).
+services:
+  mongo:
+    image: mongo:7
+    ports: ["27017:27017"]
+    volumes: [mongo-data:/data/db]
+
+  ml-service:
+    build: ../../ml-service
+    ports: ["8000:8000"]
+    volumes: ["../../ml-service/models:/app/models:ro"]
+
+  backend:
+    build: ../../backend
+    ports: ["4000:4000"]
+    env_file: ../../backend/.env
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/agrismart
+      ML_SERVICE_URL: http://ml-service:8000
+    depends_on: [mongo, ml-service]
+
+volumes:
+  mongo-data:

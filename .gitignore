@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+.venv/
+.venv-train/
+ml-service/datasets/*
+!ml-service/datasets/README.md
+ml-service/models/*
+!ml-service/models/README.md
+.DS_Store
+agrismart-frontend.zip
+*.log
