@@ -9,8 +9,6 @@ __pycache__/
 .venv-train/
 ml-service/datasets/*
 !ml-service/datasets/README.md
-ml-service/models/*
-!ml-service/models/README.md
 .DS_Store
 agrismart-frontend.zip
 *.log

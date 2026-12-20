@@ -1,0 +1,21 @@
+{
+  "val_accuracy": 0.996382768826044,
+  "val_macro_f1": 0.9962128536366782,
+  "temperature": 0.4654942750930786,
+  "per_class_f1": {
+    "Potato___Early_blight": 1.0,
+    "Potato___Late_blight": 0.9933333333333333,
+    "Potato___healthy": 1.0,
+    "Tomato___Bacterial_spot": 0.9968652037617555,
+    "Tomato___Early_blight": 0.98989898989899,
+    "Tomato___Late_blight": 0.9895470383275261,
+    "Tomato___Leaf_Mold": 1.0,
+    "Tomato___Septoria_leaf_spot": 0.994328922495274,
+    "Tomato___Spider_mites Two-spotted_spider_mite": 0.9960159362549801,
+    "Tomato___Target_Spot": 0.9928741092636579,
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": 1.0,
+    "Tomato___Tomato_mosaic_virus": 1.0,
+    "Tomato___healthy": 0.9979035639412998
+  },
+  "note": "Validation split comes from the same source as training. Report field-photo accuracy separately."
+}
