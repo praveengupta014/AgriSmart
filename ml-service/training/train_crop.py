@@ -32,8 +32,8 @@ def candidates(n_classes: int) -> dict:
                                           subsample=0.9, colsample_bytree=0.9,
                                           objective="multi:softprob", num_class=n_classes,
                                           eval_metric="mlogloss", random_state=42, n_jobs=-1)
-    except ImportError:
-        print("xgboost not installed — comparing Random Forest only")
+    except Exception as exc:
+        print(f"xgboost unavailable ({exc.__class__.__name__}) — using Random Forest only")
     return models
 
 
