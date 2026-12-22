@@ -104,14 +104,6 @@ export default function Landing() {
             </div>
           </div>
 
-          {/* Hovering drone — scouting the field, as in the reference hero */}
-          <img
-            src="/images/drone.png"
-            alt=""
-            aria-hidden
-            className="animate-float pointer-events-none absolute left-1/2 top-[60%] z-[5] w-[70vw] max-w-[520px] -translate-x-1/2 drop-shadow-[0_30px_30px_rgb(13_15_10/0.35)] sm:top-[52%] lg:left-[47%] lg:top-[47%] lg:w-[32vw]"
-          />
-
           {/* Floating chips */}
           <div className="relative z-10 mt-auto flex items-end justify-between gap-4 px-5 pb-6 pt-16 sm:px-10 lg:px-16" aria-hidden>
             <div className="glass-light hidden rounded-2xl p-1.5 shadow-lg sm:block">
