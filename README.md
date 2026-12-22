@@ -4,7 +4,7 @@ Smart decisions. Healthy crops. Better farming.
 
 A farming assistant for Indian farmers, usable in Hindi, English, Gujarati, Marathi, Punjabi and Rajasthani. It has six modules:
 
-- **AI Crop Doctor:** take a leaf photo and get a likely disease with treatment steps. Photos are checked for quality first, and the app says "not sure" when it is not sure.
+- **AI Crop Doctor:** take a leaf photo and get a likely disease with treatment steps. Photos are checked for quality first, and the app says "not sure" when it is not sure. A Grad-CAM heatmap shows which part of the leaf the model based its answer on.
 - **Crop Recommendation:** soil nutrients plus climate give the top 3 crops with suitability scores. These are scores, not yield guarantees.
 - **Weather Intelligence:** a 7-day forecast for the farm's location, with alerts for spraying, heat, frost and dry spells.
 - **Smart Irrigation:** advice on whether to irrigate, how much and when. It is advisory only and never switches a pump.

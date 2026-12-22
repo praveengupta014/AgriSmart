@@ -15,6 +15,7 @@ import numpy as np
 from PIL import Image
 
 from preprocessing.image_quality import Quality
+from inference.explain import compute_cam, explain
 from inference.treatments import DISEASES, HEALTHY_SUFFIX, PLANTVILLAGE_MAP, SOURCE, for_crop
 
 MODEL_DIR = Path(__file__).resolve().parent.parent / "models"
@@ -66,8 +67,9 @@ def model_status() -> str:
     return "efficientnet_b0" if _load() is not None else "demo-heuristic (no trained weights)"
 
 
-def _embed_and_probs(img: Image.Image) -> tuple[np.ndarray, np.ndarray]:
-    """Unit-length embedding (before the classifier) and calibrated class probabilities."""
+def _embed_and_probs(img: Image.Image) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Unit-length embedding (before the classifier), calibrated class probabilities, and the
+    Grad-CAM map for the top class, all from one forward pass plus one backward pass."""
     import torch
     from torchvision import transforms
 
@@ -77,18 +79,26 @@ def _embed_and_probs(img: Image.Image) -> tuple[np.ndarray, np.ndarray]:
         transforms.ToTensor(),
         transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
     ])
-    with torch.no_grad():
-        feat = _model.avgpool(_model.features(tf(img).unsqueeze(0))).flatten(1)
-        probs = torch.softmax(_model.classifier(feat)[0] / _temperature, 0).numpy()
-    emb = feat[0].double().numpy()
-    return emb / (np.linalg.norm(emb) + 1e-12), probs
+    with torch.enable_grad():
+        feats = _model.features(tf(img).unsqueeze(0))
+        feats.retain_grad()
+        pooled = _model.avgpool(feats).flatten(1)
+        logits = _model.classifier(pooled)[0]
+        top = int(logits.argmax())
+        _model.zero_grad(set_to_none=True)
+        logits[top].backward()
+    cam = compute_cam(feats, feats.grad)
+    _model.zero_grad(set_to_none=True)  # weight gradients are not needed after this
+    probs = torch.softmax(logits.detach() / _temperature, 0).numpy()
+    emb = pooled[0].detach().double().numpy()
+    return emb / (np.linalg.norm(emb) + 1e-12), probs, cam
 
 
-def _predict_torch(img: Image.Image) -> tuple[list[tuple[str, float]], float | None]:
-    emb, probs = _embed_and_probs(img)
+def _predict_torch(img: Image.Image) -> tuple[list[tuple[str, float]], float | None, np.ndarray]:
+    emb, probs, cam = _embed_and_probs(img)
     similarity = float((_centroids @ emb).max()) if _centroids is not None else None
     order = np.argsort(-probs)
-    return [(_labels[i], float(probs[i])) for i in order[:5]], similarity
+    return [(_labels[i], float(probs[i])) for i in order[:5]], similarity, cam
 
 
 def _label_crop(label: str) -> str:
@@ -115,8 +125,9 @@ def _entry(label: str) -> tuple[str | None, dict | None]:
 def predict(data: bytes, img: Image.Image, crop: str, q: Quality) -> dict:
     use_model = _load() is not None
     similarity = None
+    cam = None
     if use_model:
-        ranked, similarity = _predict_torch(img)
+        ranked, similarity, cam = _predict_torch(img)
     else:
         ranked = _predict_demo(data, crop, q)
     top_label, conf = ranked[0]
@@ -163,6 +174,10 @@ def predict(data: bytes, img: Image.Image, crop: str, q: Quality) -> dict:
         "quality": q.as_dict(),
         "model": model_status(),
         "source": SOURCE,
+        # Grad-CAM heatmap of the top class. Only a real model has one; the demo heuristic does not.
+        # Left out for non-leaf photos, where "what the model looked at" means nothing.
+        "explanation": explain(img, cam, top_label)
+        if cam is not None and reason not in ("not_a_leaf", "bad_photo") else None,
     }
     if uncertain or healthy:
         return result

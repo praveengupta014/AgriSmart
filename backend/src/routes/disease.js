@@ -31,8 +31,11 @@ r.post('/analyze', upload.single('image'), ah(async (req, res) => {
   } catch {
     result = { ...mockDiagnosis(crop), model: 'demo (ml-service offline)' }
   }
-  const scan = await addScan(req.user.sub, { ...result, id: result.id ?? `scan_${Date.now()}`, crop, s3Key, createdAt: new Date().toISOString() })
-  res.json(scan)
+  // The Grad-CAM heatmap (~40 KB of base64) is returned once and not stored with the scan,
+  // so scan history stays small.
+  const { explanation = null, ...stored } = result
+  const scan = await addScan(req.user.sub, { ...stored, id: stored.id ?? `scan_${Date.now()}`, crop, s3Key, createdAt: new Date().toISOString() })
+  res.json({ ...scan, explanation })
 }))
 
 r.get('/history', ah(async (req, res) => res.json({ scans: await listScans(req.user.sub, 50) })))

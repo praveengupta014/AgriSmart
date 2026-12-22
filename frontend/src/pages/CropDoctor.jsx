@@ -1,4 +1,4 @@
-import { AlertTriangle, BadgeCheck, Camera, CheckCircle2, ImagePlus, Loader2, RotateCcw, ShieldAlert } from 'lucide-react'
+import { AlertTriangle, BadgeCheck, Camera, CheckCircle2, Eye, ImagePlus, Loader2, RotateCcw, ShieldAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { cropName, Meter, PageHeader, SourceBadge } from '../components/ui.jsx'
 import { useApp } from '../context/AppContext.jsx'
@@ -23,6 +23,51 @@ const UNCERTAIN_MSG = {
 }
 // For these reasons the model's ranked guesses are meaningless, so they are not shown.
 const NO_ALTERNATIVES = new Set(['not_a_leaf', 'crop_not_supported', 'crop_mismatch'])
+
+// Grad-CAM from ml-service/inference/explain.py: where on the leaf the model based its answer.
+function ExplainPanel({ ex, lang }) {
+  const [show, setShow] = useState('heatmap')
+  const en = lang === 'en'
+  const pct = (v) => `${Math.round(v * 100)}%`
+  const offLeaf = ex.focusOnLeaf < 0.6
+  return (
+    <div className="mt-6 rounded-2xl border border-cream-200 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-2 font-semibold"><Eye className="h-4 w-4 text-lime-500" />{en ? 'Why the AI decided this' : 'AI ने यह फ़ैसला क्यों लिया'}</p>
+        <div className="flex rounded-full bg-mist p-1 text-xs font-semibold" role="radiogroup" aria-label={en ? 'Image view' : 'फ़ोटो दृश्य'}>
+          {[['heatmap', en ? 'Heatmap' : 'हीटमैप'], ['original', en ? 'Original' : 'असली फ़ोटो']].map(([k, label]) => (
+            <button key={k} role="radio" aria-checked={show === k} onClick={() => setShow(k)}
+              className={`rounded-full px-3 py-1.5 ${show === k ? 'bg-white shadow-sm' : 'text-ink/60'}`}>{label}</button>
+          ))}
+        </div>
+      </div>
+      <img src={show === 'heatmap' ? ex.heatmap : ex.original}
+        alt={en ? 'Leaf with the areas the model relied on shown in red' : 'पत्ता, जिसमें मॉडल ने जिन हिस्सों को देखा वे लाल रंग में हैं'}
+        className="mt-3 aspect-square w-full rounded-xl object-cover" />
+      <div className="mt-3 flex items-center gap-2 text-xs text-ink/60">
+        <span>{en ? 'Ignored' : 'अनदेखा'}</span>
+        <span className="h-2 flex-1 rounded-full" style={{ background: 'linear-gradient(90deg,#00008f,#0000ff,#00ffff,#ffff00,#ff0000,#800000)' }} />
+        <span>{en ? 'Decided by' : 'फ़ैसले का आधार'}</span>
+      </div>
+      <p className="mt-3 text-sm text-ink/75">
+        {en
+          ? 'Red areas are the parts of the leaf the model relied on most. If they sit on the spots or damaged tissue, the answer is based on the right evidence.'
+          : 'लाल हिस्से वे हैं जिन पर मॉडल ने सबसे ज़्यादा ध्यान दिया। अगर वे धब्बों या ख़राब हिस्से पर हैं, तो जवाब सही आधार पर है।'}
+      </p>
+      <p className="mt-2 text-xs text-ink/50">
+        {en ? 'Focus area' : 'ध्यान का क्षेत्र'} {pct(ex.focusArea)} · {en ? 'on the leaf' : 'पत्ते पर'} {pct(ex.focusOnLeaf)} · Grad-CAM
+      </p>
+      {offLeaf && (
+        <p className="mt-2 flex items-start gap-2 rounded-xl bg-harvest-100 p-3 text-sm">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-harvest-500" />
+          {en
+            ? 'The model also looked at the background, not only the leaf. Retake the photo with the leaf filling the frame.'
+            : 'मॉडल ने पत्ते के साथ पीछे की चीज़ों को भी देखा। पत्ते को पूरे फ़्रेम में रखकर दोबारा फ़ोटो लें।'}
+        </p>
+      )}
+    </div>
+  )
+}
 
 export default function CropDoctor() {
   const { t, lang } = useApp()
@@ -163,6 +208,7 @@ export default function CropDoctor() {
               <p className="mt-5 flex items-center gap-1.5 text-xs text-ink/55"><BadgeCheck className="h-4 w-4 text-lime-500" />{result.source}</p>
             </div>
           )}
+          {result?.explanation && <ExplainPanel key={result.id} ex={result.explanation} lang={lang} />}
         </section>
       </div>
 
