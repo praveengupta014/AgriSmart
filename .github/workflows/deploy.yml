@@ -1,0 +1,196 @@
+# CI/CD: every push to main is checked, then
+#   frontend          → built and synced to S3
+#   backend + ML      → copied to EC2 over SSH and restarted (only when their code changed)
+#
+# One-time setup: infrastructure/aws/CICD.md
+#   Variables: AWS_ROLE_ARN, S3_BUCKET, CLOUDFRONT_DISTRIBUTION_ID (optional),
+#              EC2_APP_DIR (optional), DEPLOY_MODE (docker | pm2, optional)
+#   Secrets:   EC2_HOST, EC2_USER, EC2_SSH_KEY
+
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AWS_REGION: ap-south-1
+
+jobs:
+  changes:
+    name: Detect what changed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      frontend: ${{ steps.filter.outputs.frontend }}
+      server: ${{ steps.filter.outputs.server }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            frontend:
+              - 'frontend/**'
+              - '.github/workflows/**'
+            server:
+              - 'backend/**'
+              - 'ml-service/**'
+              - 'infrastructure/deployment/**'
+              - '.github/workflows/**'
+
+  ci:
+    name: Build and check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            backend/package-lock.json
+
+      - name: Frontend build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Backend install and syntax check
+        working-directory: backend
+        run: |
+          npm ci --omit=dev
+          find . -name '*.js' -not -path './node_modules/*' -print0 | xargs -0 -n1 node --check
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: ML service syntax check
+        run: python -m compileall -q ml-service -x '(\.venv|datasets)'
+
+      - name: Keep the frontend build for deploy
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          retention-days: 3
+
+  deploy-frontend:
+    name: Deploy frontend to S3
+    needs: [changes, ci]
+    if: >-
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      (needs.changes.outputs.frontend == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write   # lets GitHub get a short-lived AWS token through OIDC
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Upload hashed assets (cached for a year)
+        run: |
+          aws s3 sync dist/assets "s3://${{ vars.S3_BUCKET }}/assets" \
+            --delete --cache-control "public,max-age=31536000,immutable"
+
+      - name: Upload everything else (always revalidated)
+        run: |
+          aws s3 sync dist "s3://${{ vars.S3_BUCKET }}" \
+            --delete --exclude "assets/*" --cache-control "no-cache"
+
+      - name: Invalidate CloudFront
+        if: vars.CLOUDFRONT_DISTRIBUTION_ID != ''
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" --paths "/*"
+
+      - name: Smoke test
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://sevo1yw52m.execute-api.ap-south-1.amazonaws.com/)
+          echo "Live site returned $code"
+          test "$code" = "200"
+
+  deploy-server:
+    name: Deploy backend + ML to EC2
+    needs: [changes, ci]
+    if: >-
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      (needs.changes.outputs.server == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      APP_DIR: ${{ vars.EC2_APP_DIR || '~/AgriSmart' }}
+      DEPLOY_MODE: ${{ vars.DEPLOY_MODE || 'docker' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH
+        env:
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/ec2.pem
+          chmod 600 ~/.ssh/ec2.pem
+          ssh-keyscan -T 15 -H "$EC2_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          cat > ~/.ssh/config <<CFG
+          Host ec2
+            HostName $EC2_HOST
+            User ${{ secrets.EC2_USER }}
+            IdentityFile ~/.ssh/ec2.pem
+            ServerAliveInterval 30
+          CFG
+
+      - name: Copy code to EC2
+        run: |
+          ssh ec2 "mkdir -p $APP_DIR"
+          # .env, installed packages and venvs on the server are kept as they are
+          rsync -az --delete \
+            --exclude '.env' --exclude '.env.*' \
+            --exclude 'node_modules/' --exclude '.venv/' --exclude '.venv-train/' \
+            --exclude '__pycache__/' --exclude 'datasets/' \
+            -e ssh \
+            backend ml-service infrastructure "ec2:$APP_DIR/"
+
+      - name: Restart services on EC2
+        run: |
+          ssh ec2 "APP_DIR=$APP_DIR DEPLOY_MODE=$DEPLOY_MODE bash $APP_DIR/infrastructure/deployment/deploy-ec2.sh"
+
+      - name: Smoke test through API Gateway
+        run: |
+          for i in $(seq 1 10); do
+            body=$(curl -fsS https://sevo1yw52m.execute-api.ap-south-1.amazonaws.com/api/health) && {
+              echo "Live API: $body"; exit 0; }
+            sleep 5
+          done
+          echo "Live /api/health did not answer" >&2
+          exit 1
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/ec2.pem
