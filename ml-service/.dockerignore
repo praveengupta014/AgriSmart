@@ -4,3 +4,4 @@ datasets/*
 !datasets/README.md
 .venv
 .venv-train
+knowledge/pdfs

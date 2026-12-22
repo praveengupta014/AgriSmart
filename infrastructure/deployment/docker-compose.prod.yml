@@ -1,18 +1,42 @@
-# Production stack on EC2: backend + ML service. Used by deploy-ec2.sh (DEPLOY_MODE=docker).
-# The frontend is on S3; MongoDB is Atlas (MONGODB_URI in backend/.env), so neither runs here.
+# Production stack on EC2: backend + ML service + Postgres/pgvector (assistant knowledge base).
+# Used by deploy-ec2.sh (DEPLOY_MODE=docker). The frontend is on S3; MongoDB is Atlas
+# (MONGODB_URI in backend/.env), so neither runs here.
+#
+# Needs infrastructure/deployment/.env on the server (never in git, never overwritten by CI):
+#   POSTGRES_PASSWORD=<long random string>
 name: agrismart
 
 services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: agrismart
+      POSTGRES_DB: agrismart
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in infrastructure/deployment/.env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    expose: ["5432"]            # only the ML service talks to it
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agrismart -d agrismart"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
   ml-service:
     build: ../../ml-service
     restart: unless-stopped
     expose: ["8000"]            # reachable only by the backend, not from outside
+    environment:
+      DATABASE_URL: postgresql://agrismart:${POSTGRES_PASSWORD}@postgres:5432/agrismart
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 20s
+      start_period: 30s
 
   backend:
     build: ../../backend
@@ -24,3 +48,6 @@ services:
     depends_on:
       ml-service:
         condition: service_healthy
+
+volumes:
+  pgdata:

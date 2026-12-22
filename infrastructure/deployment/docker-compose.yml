@@ -1,15 +1,25 @@
 # Local full stack: docker compose -f infrastructure/deployment/docker-compose.yml up --build
 # Frontend still runs with `npm run dev` (Vite proxies /api to :4000).
+# Fill the assistant knowledge base once: docker compose ... exec ml-service python -m rag.ingest
 services:
   mongo:
     image: mongo:7
     ports: ["27017:27017"]
     volumes: [mongo-data:/data/db]
 
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment: { POSTGRES_USER: agrismart, POSTGRES_PASSWORD: agrismart, POSTGRES_DB: agrismart }
+    ports: ["5432:5432"]
+    volumes: [pg-data:/var/lib/postgresql/data]
+
   ml-service:
     build: ../../ml-service
     ports: ["8000:8000"]
     volumes: ["../../ml-service/models:/app/models:ro"]
+    environment:
+      DATABASE_URL: postgresql://agrismart:agrismart@postgres:5432/agrismart
+    depends_on: [postgres]
 
   backend:
     build: ../../backend
@@ -22,3 +32,4 @@ services:
 
 volumes:
   mongo-data:
+  pg-data:

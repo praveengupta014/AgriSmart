@@ -1,6 +1,6 @@
-// Curated agricultural knowledge base (blueprint §09 RAG). Each passage cites its source.
-// Demo excerpts paraphrased for the hackathon — replace with reviewed ICAR / KVK / Soil Health Card
-// documents, ideally indexed in an Amazon Bedrock Knowledge Base (S3 → embeddings → vector store).
+// Curated fallback passages for the assistant, used only when the RAG knowledge base
+// (ml-service/rag, Postgres + pgvector over ICAR / KVK / NIPHM PDFs) is not reachable.
+// Demo excerpts, paraphrased: an agronomist should review them before launch.
 export const PASSAGES = [
   { id: 'icar-tomato-yellowing', source: 'ICAR – Tomato cultivation practices', tags: ['tomato', 'yellow', 'leaves', 'nutrient', 'टमाटर', 'पीले'],
     text: 'Yellowing of tomato leaves can come from nitrogen or magnesium deficiency, over- or under-watering, or diseases such as early blight, Septoria leaf spot, Fusarium wilt and leaf curl virus. Check soil moisture first, inspect both sides of the leaf for spots, rings or insects, and test soil pH (ideal 6.0–7.0). Older lower leaves yellowing evenly usually points to nitrogen deficiency; yellowing with brown concentric rings suggests early blight.' },

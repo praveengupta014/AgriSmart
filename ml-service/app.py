@@ -14,6 +14,7 @@ from inference import crop as crop_model
 from inference import disease as disease_model
 from inference import irrigation as irrigation_model
 from preprocessing.image_quality import check_quality, load_image
+from rag import store as rag_store
 
 MAX_BYTES = 8 * 1024 * 1024
 ALLOWED = {"image/jpeg", "image/png", "image/webp"}
@@ -24,7 +25,7 @@ app = FastAPI(title="AgriSmart AI ML service", version="0.1.0")
 @app.get("/health")
 def health():
     return {"ok": True, "disease": disease_model.model_status(),
-            "crop": crop_model.model_status(), "irrigation": "rules-v1"}
+            "crop": crop_model.model_status(), "irrigation": "rules-v1", "rag": rag_store.status()}
 
 
 @app.post("/predict/disease")
@@ -71,3 +72,21 @@ class IrrigationInput(BaseModel):
 def predict_irrigation(body: IrrigationInput):
     return irrigation_model.predict(body.moisture, body.temperature, body.humidity,
                                     body.rainForecast, body.crop, body.stage, body.soil)
+
+
+class RagQuery(BaseModel):
+    query: str = Field(min_length=2, max_length=1000)
+    k: int = Field(5, ge=1, le=20)
+    minScore: float = Field(0.0, ge=0, le=1)
+
+
+@app.post("/rag/search")
+def rag_search(body: RagQuery):
+    """Vector search over the indexed ICAR / KVK documents (pgvector)."""
+    if not rag_store.database_url():
+        raise HTTPException(503, "Knowledge base not configured (DATABASE_URL)")
+    try:
+        hits = rag_store.search(body.query, body.k, body.minScore)
+    except Exception as e:
+        raise HTTPException(503, f"Knowledge base unavailable: {type(e).__name__}")
+    return {"query": body.query, "hits": hits, "embedModel": rag_store.EMBED_MODEL}

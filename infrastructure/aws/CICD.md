@@ -103,9 +103,17 @@ Then, under Settings → Secrets and variables → Actions → **Variables**, ad
    mkdir -p ~/AgriSmart/backend && nano ~/AgriSmart/backend/.env
    ```
    Copy the values from `backend/.env.example`. Leave out `ML_SERVICE_URL`: in Docker mode the compose file sets it.
-3. **Stop the way the app runs today**, so that port 4000 is free (for example `pm2 delete all`, or `docker stop` on the old containers). Otherwise the new containers cannot start.
+3. Set the database password for the knowledge base (Postgres + pgvector runs as a container next to the app):
+   ```bash
+   mkdir -p ~/AgriSmart/infrastructure/deployment
+   echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > ~/AgriSmart/infrastructure/deployment/.env
+   ```
+   CI never overwrites this file. Every deploy then indexes new or changed PDFs from `ml-service/knowledge/sources.json`. The first run takes about a minute.
+4. **Stop the way the app runs today**, so that port 4000 is free (for example `pm2 delete all`, or `docker stop` on the old containers). Otherwise the new containers cannot start.
 
 Already using pm2 and want to keep it? Set the GitHub variable `DEPLOY_MODE=pm2` and skip step 1. pm2 process names default to `agrismart-backend` and `agrismart-ml`. If yours are named differently, rename them with `pm2 delete` and let the first deploy create them.
+
+**Instance size:** the stack uses about 0.8 GB of RAM: the ML service about 0.7 GB once the embedding model is loaded, plus Postgres and the backend. Use at least a **t3.small** (2 GB). A t3.micro (1 GB) will run out of memory.
 
 ### Security group
 

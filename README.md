@@ -9,7 +9,7 @@ A farming assistant for Indian farmers, usable in Hindi, English, Gujarati, Mara
 - **Weather Intelligence:** a 7-day forecast for the farm's location, with alerts for spraying, heat, frost and dry spells.
 - **Smart Irrigation:** advice on whether to irrigate, how much and when. It is advisory only and never switches a pump.
 - **Market Intelligence:** mandi prices, a 30-day trend, MSP, and nearby mandis compared.
-- **AI Assistant:** chat or voice, answered from a curated knowledge base, with the sources shown.
+- **AI Assistant:** chat or voice, answered from ICAR, KVK and NIPHM documents through RAG (hybrid pgvector + full-text search), citing the document and page.
 
 ## Structure
 
@@ -62,9 +62,33 @@ See [ml-service/datasets/README.md](ml-service/datasets/README.md). Restart the 
 
 In `backend/.env` set `BEDROCK_ENABLED=true`, `BEDROCK_REGION` and `BEDROCK_MODEL_ID=anthropic.claude-opus-5-5`. AWS credentials come from the standard chain (profile, env vars, or the task role). Answers are grounded in [backend/src/data/knowledge.js](backend/src/data/knowledge.js) and list their sources. When Bedrock is off, the assistant uses canned demo answers.
 
+## Assistant knowledge base (RAG)
+
+```
+sources.json → download PDFs → text per page → 700-char chunks → multilingual embeddings → Postgres + pgvector
+question → Hindi farm-word expansion + crop filter → vector search ⊕ full-text search (RRF) → top passages → Claude → answer with page citations
+```
+
+- **Documents:** [ml-service/knowledge/sources.json](ml-service/knowledge/sources.json) lists 10 public ICAR, KVK and NIPHM PDFs (1,441 chunks). The PDFs are downloaded at ingest time and are not stored in git.
+- **Embeddings:** `paraphrase-multilingual-MiniLM-L12-v2` (384 dimensions) through fastembed (ONNX, no torch). Hindi questions match English documents.
+- **Search:** pgvector HNSW (cosine) and a Postgres GIN full-text index, fused with Reciprocal Rank Fusion. A question that names a crop searches only that crop's documents.
+- **Eval:** `python -m rag.eval`, 14 questions (half in Hindi). Hybrid search: passage hit@1 11/14, hit@3 13/14; vector search only: 9/14 and 12/14. Off-topic questions are dropped below a cosine score of 0.48.
+- **Without Bedrock**, the assistant quotes the most relevant excerpts with links. **Without the database**, it falls back to the curated passages in `backend/src/data/knowledge.js`.
+
+Run it locally:
+
+```bash
+docker run -d --name pgvector -e POSTGRES_USER=agrismart -e POSTGRES_PASSWORD=agrismart -e POSTGRES_DB=agrismart -p 5432:5432 pgvector/pgvector:pg17
+cd ml-service && export DATABASE_URL=postgresql://agrismart:agrismart@localhost:5432/agrismart
+python -m rag.ingest     # about 1 minute; run again after editing sources.json
+python -m rag.eval
+```
+
+To add a document, add it to `sources.json` and push: the deploy indexes it.
+
 ## Before a real launch
 
-- An agronomist or KVK must review all treatment and advice text.
+- An agronomist or KVK must review all treatment and advice text, and the documents in `ml-service/knowledge/sources.json`.
 - Measure disease-model accuracy on real field photos.
 - Get licences for the landing-page photos (`frontend/public/images`).
 

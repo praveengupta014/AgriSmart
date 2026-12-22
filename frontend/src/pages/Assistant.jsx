@@ -1,4 +1,4 @@
-import { ArrowUpRight, BadgeCheck, Leaf, Loader2, Mic, MicOff, Send, Volume2 } from 'lucide-react'
+import { ArrowUpRight, BadgeCheck, FileText, Leaf, Loader2, Mic, MicOff, Send, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { LanguageSwitcher } from '../components/ui.jsx'
@@ -31,7 +31,7 @@ export default function Assistant() {
     setMessages(next)
     setBusy(true)
     const r = await api.chat(q, lang, next.slice(-8))
-    setMessages((m) => [...m, { role: 'assistant', text: r.reply, sources: r.sources, action: r.action, grounded: r.grounded, source: r._source }])
+    setMessages((m) => [...m, { role: 'assistant', text: r.reply, sources: r.sources, citations: r.citations, action: r.action, grounded: r.grounded, source: r._source }])
     setBusy(false)
     if (viaVoice) speak(r.reply, speechLang)
   }
@@ -80,6 +80,19 @@ export default function Assistant() {
             ) : (
               <div key={i} className="max-w-[90%] rounded-3xl rounded-bl-md bg-mist px-4 py-3">
                 <p className="whitespace-pre-line">{m.text}</p>
+                {m.citations?.length > 0 && (
+                  <div className="mt-3 space-y-1.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-ink/50">{lang === 'en' ? 'From documents' : 'दस्तावेज़ों से'}</p>
+                    {m.citations.map((c) => (
+                      <a key={c.url} href={c.url} target="_blank" rel="noopener noreferrer" title={c.excerpt}
+                        className="flex items-start gap-1.5 rounded-xl bg-white/70 px-3 py-2 text-xs hover:bg-white">
+                        <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0 text-lime-500" />
+                        <span><b>{c.title}</b>, {lang === 'en' ? 'page' : 'पृष्ठ'} {c.page}<span className="block text-ink/50">{c.publisher}</span></span>
+                        <ArrowUpRight className="ml-auto mt-0.5 h-3.5 w-3.5 shrink-0 text-ink/40" />
+                      </a>
+                    ))}
+                  </div>
+                )}
                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-cream-200 pt-3">
                   {m.sources?.map((s) => (
                     <span key={s} className="inline-flex items-center gap-1 rounded-full bg-lime-100 px-2.5 py-1 text-[11px] font-semibold"><BadgeCheck className="h-3 w-3 text-lime-500" />{s}</span>

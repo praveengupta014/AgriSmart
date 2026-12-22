@@ -20,10 +20,16 @@ if [ ! -f backend/.env ]; then
   exit 1
 fi
 
+COMPOSE="docker compose -f infrastructure/deployment/docker-compose.prod.yml"
+
 case "$DEPLOY_MODE" in
   docker)
+    if ! grep -qs '^POSTGRES_PASSWORD=.' infrastructure/deployment/.env; then
+      echo "❌ Set POSTGRES_PASSWORD in $APP_DIR/infrastructure/deployment/.env (see infrastructure/aws/CICD.md)." >&2
+      exit 1
+    fi
     echo "▶ Building and restarting containers"
-    docker compose -f infrastructure/deployment/docker-compose.prod.yml up -d --build --remove-orphans
+    $COMPOSE up -d --build --remove-orphans
     docker image prune -f >/dev/null
     ;;
   pm2)
@@ -62,5 +68,17 @@ wait_for() {
 wait_for "Backend" "http://localhost:4000/api/health"
 if [ "$DEPLOY_MODE" = "pm2" ]; then
   wait_for "ML service" "http://localhost:8000/health"
+fi
+
+# Assistant knowledge base: index new or changed PDFs from ml-service/knowledge/sources.json.
+# Unchanged documents are skipped, so this is quick. A failure here does not fail the deploy:
+# the assistant falls back to its curated passages.
+echo "▶ Updating the knowledge base (RAG)"
+if [ "$DEPLOY_MODE" = "docker" ]; then
+  $COMPOSE exec -T ml-service python -m rag.ingest || echo "⚠️  RAG ingest failed; the assistant uses curated passages until it succeeds"
+elif [ -n "${DATABASE_URL:-}" ]; then
+  (cd ml-service && .venv/bin/python -m rag.ingest) || echo "⚠️  RAG ingest failed"
+else
+  echo "   skipped: pm2 mode needs DATABASE_URL pointing at a Postgres with pgvector"
 fi
 echo "🚀 Deploy finished: $(date -u +%FT%TZ)"

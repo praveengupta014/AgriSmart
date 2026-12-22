@@ -1,0 +1,75 @@
+{
+  "_note": "Public documents indexed for the AI Assistant (python -m rag.ingest). The PDFs are downloaded at ingest time and are not stored in git. Content belongs to the publishers; answers cite title, page and link. An agronomist should review this list before launch.",
+  "documents": [
+    {
+      "id": "niphm-ipm-tomato",
+      "title": "AESA based IPM Package – Tomato",
+      "publisher": "NIPHM / Directorate of Plant Protection, Quarantine & Storage, Govt. of India",
+      "url": "https://www.niphm.gov.in/IPMPackages/Tomato.pdf",
+      "crops": ["tomato"]
+    },
+    {
+      "id": "niphm-ipm-potato",
+      "title": "AESA based IPM Package – Potato",
+      "publisher": "NIPHM / Directorate of Plant Protection, Quarantine & Storage, Govt. of India",
+      "url": "https://www.niphm.gov.in/IPMPackages/Potato.pdf",
+      "crops": ["potato"]
+    },
+    {
+      "id": "niphm-ipm-wheat",
+      "title": "AESA based IPM Package – Wheat",
+      "publisher": "NIPHM / Directorate of Plant Protection, Quarantine & Storage, Govt. of India",
+      "url": "https://www.niphm.gov.in/IPMPackages/Wheat.pdf",
+      "crops": ["wheat"]
+    },
+    {
+      "id": "niphm-ipm-mustard",
+      "title": "AESA based IPM Package – Mustard/Rapeseed",
+      "publisher": "NIPHM / Directorate of Plant Protection, Quarantine & Storage, Govt. of India",
+      "url": "https://www.niphm.gov.in/IPMPackages/Mustard.pdf",
+      "crops": ["mustard"]
+    },
+    {
+      "id": "niphm-ipm-rice",
+      "title": "AESA based IPM Package – Rice",
+      "publisher": "NIPHM / Directorate of Plant Protection, Quarantine & Storage, Govt. of India",
+      "url": "https://www.niphm.gov.in/IPMPackages/Rice.pdf",
+      "crops": ["rice"]
+    },
+    {
+      "id": "dwr-wheat-pocket-guide",
+      "title": "Wheat Cultivation in India: Pocket Guide (Extension Bulletin 52)",
+      "publisher": "ICAR-Directorate of Wheat Research (now ICAR-IIWBR), Karnal",
+      "url": "https://www.nitiforstates.gov.in/public-assets/Best_Practices/compendiums_all/WheatCultivationinIndiaPDF.pdf",
+      "crops": ["wheat"]
+    },
+    {
+      "id": "drmr-organic-mustard",
+      "title": "Package of practices for organic production of rapeseed-mustard (Indian Farming, Sep 2024)",
+      "publisher": "ICAR-Directorate of Rapeseed-Mustard Research, Bharatpur",
+      "url": "https://epubs.icar.org.in/index.php/IndFarm/article/download/153852/56578/436261",
+      "crops": ["mustard"]
+    },
+    {
+      "id": "icar-seed-potato-disease",
+      "title": "Disease management in seed potato production (Indian Farming, May 2024)",
+      "publisher": "ICAR-Central Potato Research Institute, Shimla",
+      "url": "https://epubs.icar.org.in/index.php/IndFarm/article/download/151964/54634/414099",
+      "crops": ["potato"]
+    },
+    {
+      "id": "aau-tomato-pop",
+      "title": "Package of Practices for Horticultural Crops of Assam, 2021 – Tomato",
+      "publisher": "Assam Agricultural University (KVK Chirang)",
+      "url": "https://kvkchirang.aau.ac.in/pdf/package_of_practice/vegetables/Tomato.pdf",
+      "crops": ["tomato"]
+    },
+    {
+      "id": "aau-rapeseed-pop",
+      "title": "Package of Practices for Rabi Crops of Assam, 2021 – Rapeseed & Mustard",
+      "publisher": "Assam Agricultural University (KVK Chirang)",
+      "url": "https://kvkchirang.aau.ac.in/pdf/package_of_practice/Rabi/Rapeseed.pdf",
+      "crops": ["mustard"]
+    }
+  ]
+}
